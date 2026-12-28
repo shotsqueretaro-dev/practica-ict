@@ -22,6 +22,7 @@ jobs:
       - name: Emulador
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          command -v convert > /dev/null || sudo apt-get install -y -q imagemagick > /dev/null
           export ANDROID_AVD_HOME="$WORK/avd"; mkdir -p "$ANDROID_AVD_HOME"; df -h / /tmp | cat
           IMG="system-images;android-34;default;x86_64"
           yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
@@ -35,6 +36,9 @@ jobs:
           done
           tail -20 "$WORK/emu.log"; adb devices
           node test/device.cjs
+      - name: Fotos en el registro
+        if: always()
+        run: for f in e1 e2 e3; do convert "$WORK/$f.png" -resize 420x -quality 70 "$WORK/$f.jpg" && echo "FOTO $f $(base64 -w0 "$WORK/$f.jpg")"; done || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fotos, path: "/tmp/prueba/*.png", if-no-files-found: ignore }

@@ -27,7 +27,7 @@ let bad=0;const chk=(n,c,...x)=>{log(c?'OK  ':'FALLA',n,...x);if(!c)bad++};
  const data=()=>ev('S.done.ob+" "+S.log.length'),upd=()=>until("!$('#upd').hidden&&$('#upd').textContent",40);
  dir='srv2';await ev('Native.check()');v=await upd();chk('v2 lista',v.includes('prueba v2'),v);await ev("$('[data-a=restart]').click()");await sleep(3000);v=await until(ver,40);chk('v2 instalada',v===2,v);v=await data();chk('conserva datos',v==='true 1',v);
  dir='srv3';await sleep(3000);await ev('Native.check()');v=await until("info.includes('dañada')&&info",40);chk('v3 dañada rechazada',!v.startsWith('NO')&&await ev(ver)===2,v);
- dir='srv4';await ev('Native.check()');v=await upd();chk('v4 lista',v.includes('prueba v4'),v);await ev("$('[data-a=restart]').click()");await sleep(5000);v=await ev(ver);chk('v4 está rota a propósito',v===0,v);
+ dir='srv4';await ev('Native.check()');v=await upd();chk('v4 lista',v.includes('prueba v4'),v);await ev("$('[data-a=restart]').click()");await sleep(5000);v=await ev("BUILD===4&&document.querySelector('nav').children.length===0");chk('v4 está rota a propósito',v===true,v);
  await start();await sleep(4000);await start();v=await until(ver,40);chk('regresa a la del APK',v===1,v);v=await data();chk('conserva datos tras regresar',v==='true 1',v);
  await sleep(5000);chk('no vuelve a ofrecer v4',await ev("$('#upd').hidden")===true);
  log(bad?bad+' FALLAS':'TODO BIEN');process.exit(bad?1:0)})().catch(e=>{log('FALLA',e.stack);process.exit(1)});
