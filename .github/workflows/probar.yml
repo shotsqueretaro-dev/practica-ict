@@ -1,0 +1,33 @@
+name: Probar en Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WORK: /tmp/prueba
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/engine.test.cjs
+      - run: node build.mjs && git diff --exit-code www
+      - run: ./test/device-prep.sh
+      - run: sudo chmod 666 /dev/kvm
+      - name: Emulador
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          IMG="system-images;android-34;default;x86_64"
+          yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$WORK/emu.log" 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          node test/device.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: "/tmp/prueba/*.png", if-no-files-found: ignore }
